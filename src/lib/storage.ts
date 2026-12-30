@@ -4,6 +4,16 @@ import { supabase } from "@/integrations/supabase/client";
 export const CAR_BUCKET = "car-photos";
 
 const signedCache = new Map<string, string>();
+const signedExpiry = new Map<string, number>();
+
+/** Foto dei clienti (permute): visibili solo agli admin, con link che scadono in pochi minuti. */
+const PRIVATE_PREFIX = "permute/";
+const PRIVATE_TTL_SECONDS = 300;
+const PRIVATE_REFRESH_MS = 1000 * 60 * 4;
+
+function isPrivatePath(path: string) {
+  return path.startsWith(PRIVATE_PREFIX);
+}
 
 export type ResponsiveImageOptions = {
   widths: number[];
@@ -15,21 +25,32 @@ export type ResponsiveImageOptions = {
 /** Public buckets are disabled on this workspace, so photos are served via signed URLs. */
 export async function getSignedUrls(paths: string[]): Promise<Record<string, string>> {
   const unique = Array.from(new Set(paths.filter(Boolean)));
-  const missing = unique.filter((p) => !signedCache.has(p));
-  if (missing.length > 0) {
-    // Authenticated admins (es. foto permute) firmano direttamente con la loro sessione;
-    // i visitatori anonimi passano dalla funzione server, senza policy di lettura pubblica.
+  const missing = unique.filter(
+    (p) => !signedCache.has(p) || (signedExpiry.get(p) ?? Infinity) <= Date.now(),
+  );
+  const privateMissing = missing.filter(isPrivatePath);
+  const publicMissing = missing.filter((p) => !isPrivatePath(p));
+  if (privateMissing.length > 0) {
+    // Foto dei clienti: le firma solo un admin con la propria sessione e il link scade
+    // in pochi minuti, così chi perde il ruolo admin non continua a vederle.
     const { data: sessionData } = await supabase.auth.getSession();
     if (sessionData.session) {
-      const { data } = await supabase.storage.from(CAR_BUCKET).createSignedUrls(missing, 60 * 60 * 24);
+      const { data } = await supabase.storage
+        .from(CAR_BUCKET)
+        .createSignedUrls(privateMissing, PRIVATE_TTL_SECONDS);
       data?.forEach((item) => {
-        if (item.signedUrl && item.path) signedCache.set(item.path, item.signedUrl);
+        if (item.signedUrl && item.path) {
+          signedCache.set(item.path, item.signedUrl);
+          signedExpiry.set(item.path, Date.now() + PRIVATE_REFRESH_MS);
+        }
       });
-    } else {
-      const { getPublicSignedPhotoUrls } = await import("@/lib/storage.functions");
-      const out = await getPublicSignedPhotoUrls({ data: { paths: missing } });
-      Object.entries(out).forEach(([path, url]) => signedCache.set(path, url));
     }
+  }
+  if (publicMissing.length > 0) {
+    // Foto pubbliche (annunci, logo, apertura): firmate dalla funzione server.
+    const { getPublicSignedPhotoUrls } = await import("@/lib/storage.functions");
+    const out = await getPublicSignedPhotoUrls({ data: { paths: publicMissing } });
+    Object.entries(out).forEach(([path, url]) => signedCache.set(path, url));
   }
   const out: Record<string, string> = {};
   unique.forEach((p) => {
@@ -41,13 +62,15 @@ export async function getSignedUrls(paths: string[]): Promise<Record<string, str
 
 export function signedUrlsQuery(paths: string[]) {
   const key = Array.from(new Set(paths.filter(Boolean))).sort();
+  const hasPrivate = key.some(isPrivatePath);
   return {
     queryKey: ["signed-urls", key] as const,
     queryFn: () => getSignedUrls(key),
-    // Le firme durano 24 ore: 12 ore evitano nuove richieste durante la visita,
-    // lasciando un margine ampio prima della scadenza.
-    staleTime: 1000 * 60 * 60 * 12,
-    gcTime: 1000 * 60 * 60 * 12,
+    // Le firme pubbliche durano 24 ore: 12 ore evitano nuove richieste durante la visita.
+    // Le foto dei clienti hanno firme brevi e vengono rinnovate ogni pochi minuti.
+    staleTime: hasPrivate ? PRIVATE_REFRESH_MS : 1000 * 60 * 60 * 12,
+    gcTime: hasPrivate ? PRIVATE_REFRESH_MS : 1000 * 60 * 60 * 12,
+    refetchInterval: hasPrivate ? PRIVATE_REFRESH_MS : (false as const),
   };
 }
 

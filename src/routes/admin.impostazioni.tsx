@@ -112,6 +112,21 @@ function useSettingsData() {
   return { data, save };
 }
 
+/** Elenco completo delle pagine (bozze incluse): riservato agli admin.
+ *  Sul sito pubblico arrivano in automatico solo quelle visibili. */
+const adminPagesQuery = {
+  queryKey: ["site-pages-admin"] as const,
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("site_pages_admin")
+      .select("pages")
+      .eq("id", true)
+      .maybeSingle();
+    if (error) throw error;
+    return parseCustomPages(data?.pages);
+  },
+};
+
 function Card({
   title,
   subtitle,
@@ -990,13 +1005,14 @@ function FinanceCard() {
 /* ---------------- pagine personalizzate ---------------- */
 
 function PagesCard() {
-  const { data, save } = useSettingsData();
+  const qc = useQueryClient();
+  const { data } = useQuery(adminPagesQuery);
   const [pages, setPages] = useState<CustomPage[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!data) return;
-    setPages(parseCustomPages(data.custom_pages));
+    setPages(data);
   }, [data]);
 
   function update(i: number, patch: Partial<CustomPage>) {
@@ -1012,8 +1028,19 @@ function PagesCard() {
       return;
     }
     setSaving(true);
-    const ok = await save({ custom_pages: cleaned }, "Pagine aggiornate");
-    if (ok) setPages(cleaned);
+    const { error } = await supabase
+      .from("site_pages_admin")
+      .upsert({ id: true, pages: cleaned });
+    if (error) {
+      toast.error("Errore nel salvataggio");
+    } else {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["site-pages-admin"] }),
+        qc.invalidateQueries({ queryKey: ["site-settings"] }),
+      ]);
+      setPages(cleaned);
+      toast.success("Pagine aggiornate");
+    }
     setSaving(false);
   }
 
@@ -1103,7 +1130,8 @@ function MenuCard() {
   const [newTarget, setNewTarget] = useState("");
   const [newLabel, setNewLabel] = useState("");
   const [saving, setSaving] = useState(false);
-  const pages = parseCustomPages(data?.custom_pages);
+  const { data: adminPages } = useQuery(adminPagesQuery);
+  const pages = adminPages ?? [];
 
   useEffect(() => {
     if (!data) return;

@@ -43,6 +43,13 @@
       "when": 1790411562391,
       "tag": "0005_add_google_reviews_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798623255955,
+      "tag": "0006_harden_leads_drafts_tradein_photos",
+      "breakpoints": true
     }
   ]
 }

@@ -35,6 +35,7 @@ export const Route = createFileRoute("/permuta")({
 function Permuta() {
   const [step, setStep] = useState<1 | 2>(1);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [photoToken, setPhotoToken] = useState<string | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [fuel, setFuel] = useState<string>("benzina");
   const [saving, setSaving] = useState(false);
@@ -56,6 +57,14 @@ function Permuta() {
     }
     const id = crypto.randomUUID();
     setSaving(true);
+    // Codice segreto monouso: solo chi ha inviato la richiesta può allegarle le foto.
+    const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const tokenHash = Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
     const { error } = await supabase.from("trade_in_requests").insert({
       id,
       customer_name: get("customer_name"),
@@ -69,6 +78,7 @@ function Permuta() {
       conditions: null,
       notes: null,
       photos: [],
+      photo_token_hash: tokenHash,
     });
     setSaving(false);
     if (error) {
@@ -76,26 +86,28 @@ function Permuta() {
       return;
     }
     setRequestId(id);
+    setPhotoToken(token);
     setStep(2);
     toast.success("Richiesta ricevuta! Ti ricontattiamo con la valutazione.");
   }
 
   /** Step 2 (facoltativo): allega le foto alla richiesta già salvata. */
   async function submitStep2() {
-    if (!requestId || files.length === 0) return;
+    if (!requestId || !photoToken || files.length === 0) return;
     setSaving(true);
     try {
       const photos: string[] = [];
       for (const file of files) {
         photos.push(await uploadCarPhoto(file, "permute"));
       }
-      const res = await attachTradeInPhotos({ data: { id: requestId, photos } });
+      const res = await attachTradeInPhotos({ data: { id: requestId, photos, token: photoToken } });
       if (!res.ok) throw new Error("attach_failed");
 
       toast.success("Foto allegate alla tua richiesta!");
       setFiles([]);
       setStep(1);
       setRequestId(null);
+      setPhotoToken(null);
     } catch {
       toast.error("Non siamo riusciti a caricare le foto, puoi inviarle su WhatsApp");
     } finally {

@@ -311,6 +311,25 @@ export type Database = {
         }
         Relationships: []
       }
+      site_pages_admin: {
+        Row: {
+          id: boolean
+          pages: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          pages?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          pages?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           about_text: string
@@ -505,6 +524,7 @@ export type Database = {
           model: string
           notes: string | null
           phone: string
+          photo_token_hash: string | null
           photos: string[]
           status: Database["public"]["Enums"]["lead_status"]
           updated_at: string
@@ -523,6 +543,7 @@ export type Database = {
           model: string
           notes?: string | null
           phone: string
+          photo_token_hash?: string | null
           photos?: string[]
           status?: Database["public"]["Enums"]["lead_status"]
           updated_at?: string
@@ -540,6 +561,7 @@ export type Database = {
           model?: string
           notes?: string | null
           phone?: string
+          photo_token_hash?: string | null
           photos?: string[]
           status?: Database["public"]["Enums"]["lead_status"]
           updated_at?: string
@@ -575,7 +597,7 @@ export type Database = {
     }
     Functions: {
       attach_trade_in_photos: {
-        Args: { _id: string; _photos: string[] }
+        Args: { _id: string; _photos: string[]; _token: string }
         Returns: boolean
       }
       has_role: {
