@@ -21,6 +21,7 @@ import { uploadCarPhoto } from "@/lib/storage";
 import type { CarWithImages } from "@/lib/cars";
 import { sortedImages } from "@/lib/cars";
 import { CAR_STATUS_LABELS, FUEL_LABELS, GEARBOX_LABELS, slugify } from "@/lib/site";
+import { parseItalianInteger, parseItalianNumber } from "@/lib/numbers";
 
 type ImageRow = { id?: string; url: string; is_primary: boolean };
 
@@ -67,7 +68,8 @@ export function CarForm({ car }: { car?: CarWithImages }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const get = (k: string) => String(form.get(k) ?? "").trim();
-    const num = (k: string) => (get(k) ? Number(get(k)) : null);
+    const num = (k: string) => parseItalianNumber(get(k));
+    const int = (k: string) => parseItalianInteger(get(k));
 
     const brand = get("brand");
     const model = get("model");
@@ -82,14 +84,14 @@ export function CarForm({ car }: { car?: CarWithImages }) {
         brand,
         model,
         version: get("version") || null,
-        year: Number(get("year")) || new Date().getFullYear(),
-        km: Number(get("km")) || 0,
-        price: Number(get("price")) || 0,
+        year: int("year") || new Date().getFullYear(),
+        km: int("km") || 0,
+        price: num("price") || 0,
         previous_price: num("previous_price"),
-        engine_size: num("engine_size"),
-        power_hp: num("power_hp"),
+        engine_size: int("engine_size"),
+        power_hp: int("power_hp"),
         color: get("color") || null,
-        owners: num("owners"),
+        owners: int("owners"),
         inspection_until: get("inspection_until") || null,
         warranty: get("warranty") || null,
         description: get("description") || null,
@@ -100,7 +102,7 @@ export function CarForm({ car }: { car?: CarWithImages }) {
         ready_delivery: readyDelivery,
         slug:
           car?.slug ??
-          `${slugify(`${brand} ${model} ${get("version")} ${get("year")}`)}-${Date.now().toString(36)}`,
+          `${slugify(`${brand} ${model} ${get("version")} ${int("year") ?? ""}`)}-${Date.now().toString(36)}`,
       };
 
       let carId = car?.id;
