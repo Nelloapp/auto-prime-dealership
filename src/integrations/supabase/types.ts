@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -28,6 +28,7 @@ export type Database = {
           status: Database["public"]["Enums"]["appointment_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appointment_date: string
           appointment_time: string
@@ -73,6 +74,7 @@ export type Database = {
           position: number
           url: string
         }
+        ComputedFields: never
         Insert: {
           car_id: string
           created_at?: string
@@ -125,6 +127,7 @@ export type Database = {
           warranty: string | null
           year: number
         }
+        ComputedFields: never
         Insert: {
           brand: string
           color?: string | null
@@ -188,12 +191,13 @@ export type Database = {
           notes: string | null
           price: number | null
           slug: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           sold_price: number | null
           status: string | null
           version: string | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           brand: string
           car_id?: string | null
@@ -204,7 +208,7 @@ export type Database = {
           notes?: string | null
           price?: number | null
           slug?: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           sold_price?: number | null
           status?: string | null
           version?: string | null
@@ -220,7 +224,7 @@ export type Database = {
           notes?: string | null
           price?: number | null
           slug?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           sold_price?: number | null
           status?: string | null
           version?: string | null
@@ -238,6 +242,7 @@ export type Database = {
           name: string
           status: Database["public"]["Enums"]["lead_status"]
         }
+        ComputedFields: never
         Insert: {
           car_id?: string | null
           contact: string
@@ -279,6 +284,7 @@ export type Database = {
           source: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_name: string
           body: string
@@ -314,7 +320,7 @@ export type Database = {
           color_header: string
           color_primary: string
           company_name: string
-          custom_pages: Json
+          custom_pages: NonNullable<Json>
           email: string
           featured_title: string
           finance_default_term: number
@@ -323,7 +329,7 @@ export type Database = {
           finance_down_max_pct: number
           finance_enabled: boolean
           finance_tan: number
-          finance_terms: Json
+          finance_terms: NonNullable<Json>
           finance_title: string
           font_body: string
           font_heading: string
@@ -340,16 +346,16 @@ export type Database = {
           hero_show_logo: boolean
           hero_subtitle: string
           hero_title: string
-          how_steps: Json
+          how_steps: NonNullable<Json>
           id: boolean
           logo_height: number
           logo_path: string
-          nav_items: Json
+          nav_items: NonNullable<Json>
           opening_hours: string
           owner_name: string
           phone: string
           phone_secondary: string
-          pluses: Json
+          pluses: NonNullable<Json>
           radius_px: number
           show_admin_link: boolean
           show_featured: boolean
@@ -365,6 +371,7 @@ export type Database = {
           whatsapp: string
           whatsapp_secondary: string
         }
+        ComputedFields: never
         Insert: {
           about_text?: string
           address?: string
@@ -373,7 +380,7 @@ export type Database = {
           color_header?: string
           color_primary?: string
           company_name?: string
-          custom_pages?: Json
+          custom_pages?: NonNullable<Json>
           email?: string
           featured_title?: string
           finance_default_term?: number
@@ -382,7 +389,7 @@ export type Database = {
           finance_down_max_pct?: number
           finance_enabled?: boolean
           finance_tan?: number
-          finance_terms?: Json
+          finance_terms?: NonNullable<Json>
           finance_title?: string
           font_body?: string
           font_heading?: string
@@ -399,16 +406,16 @@ export type Database = {
           hero_show_logo?: boolean
           hero_subtitle?: string
           hero_title?: string
-          how_steps?: Json
+          how_steps?: NonNullable<Json>
           id?: boolean
           logo_height?: number
           logo_path?: string
-          nav_items?: Json
+          nav_items?: NonNullable<Json>
           opening_hours?: string
           owner_name?: string
           phone?: string
           phone_secondary?: string
-          pluses?: Json
+          pluses?: NonNullable<Json>
           radius_px?: number
           show_admin_link?: boolean
           show_featured?: boolean
@@ -432,7 +439,7 @@ export type Database = {
           color_header?: string
           color_primary?: string
           company_name?: string
-          custom_pages?: Json
+          custom_pages?: NonNullable<Json>
           email?: string
           featured_title?: string
           finance_default_term?: number
@@ -441,7 +448,7 @@ export type Database = {
           finance_down_max_pct?: number
           finance_enabled?: boolean
           finance_tan?: number
-          finance_terms?: Json
+          finance_terms?: NonNullable<Json>
           finance_title?: string
           font_body?: string
           font_heading?: string
@@ -458,16 +465,16 @@ export type Database = {
           hero_show_logo?: boolean
           hero_subtitle?: string
           hero_title?: string
-          how_steps?: Json
+          how_steps?: NonNullable<Json>
           id?: boolean
           logo_height?: number
           logo_path?: string
-          nav_items?: Json
+          nav_items?: NonNullable<Json>
           opening_hours?: string
           owner_name?: string
           phone?: string
           phone_secondary?: string
-          pluses?: Json
+          pluses?: NonNullable<Json>
           radius_px?: number
           show_admin_link?: boolean
           show_featured?: boolean
@@ -503,6 +510,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           brand: string
           conditions?: string | null
@@ -546,6 +554,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
